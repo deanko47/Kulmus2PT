@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מד קולמוס</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#151515">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מד קולמוס">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#121212);--ink:light-dark(#151515,#efebe3);--mut:light-dark(#5d5a54,#a9a49a);--pan:light-dark(#fff,#1c1c1c);--ln:light-dark(#e1ddd3,#333);--acc:#c8102e;--cal:#1e6fd9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:#151515;color:#f5f1e8;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font:700 34px/1.05 "Frank Ruhl Libre",serif;margin:0}
+header p{margin:0;color:#c9c3b6;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:calc(100vh - 62px)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:70vh}}
+#stage{display:flex;flex-direction:column;background:#262626;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#1b1b1b;align-items:center}
+.bar .sp{flex:1}
+button,.btn{font:600 15px Assistant,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #444;background:#2e2e2e;color:#eee;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:#f5f1e8;color:#151515;border-color:#f5f1e8}
+button:focus-visible,.btn:focus-within,select:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.btn input{display:none}
+#view{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ddd;text-align:center;padding:20px}
+#empty.hide{display:none}
+aside{background:var(--pan);border-inline-start:1px solid var(--ln);padding:6px 18px 30px;overflow:auto}
+section{border-bottom:1px solid var(--ln);padding:16px 0}
+section:last-child{border:0}
+h2{font:700 20px/1.2 "Frank Ruhl Libre",serif;margin:0 0 8px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 3px}
+select{font:16px Assistant,sans-serif;width:100%;min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+aside .btn,aside button{background:var(--bg);color:var(--ink);border-color:var(--ln);width:100%}
+.mut{color:var(--mut);font-size:14px}
+.res{font:700 56px/1 Assistant,sans-serif;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.res small{font-size:24px;font-weight:600}
+.sub{font:700 26px/1.1 Assistant,sans-serif;font-variant-numeric:tabular-nums}
+#glyph{width:100%;height:150px;background:#fff;border:1px solid var(--ln);border-radius:8px;display:block;margin-top:10px}
+.err{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);border-radius:8px;padding:10px 12px;font-weight:700;margin-top:8px}
+.ok{color:var(--cal);font-weight:700}
+#rows{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin-top:12px;font-size:15px}
+#rows span:nth-child(even){text-align:left;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><h1>מד קולמוס</h1><p>עובי הגג בכתב שבצילום, וה־pt המקביל בפונט שלך</p></header>
+<main>
+<div id="stage">
+  <div class="bar">
+    <label class="btn pri">פתח תמונה<input type="file" id="imgIn" accept="image/*"></label>
+    <span class="sp"></span>
+    <button id="zin" aria-label="הגדל">+</button><button id="zout" aria-label="הקטן">−</button><button id="fit">התאם</button>
+  </div>
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div id="empty"><div style="font:700 28px Assistant,sans-serif;color:#f5f1e8">גררו לכאן צילום מקרוב</div><div>עם סרגל מילימטרי באותו מישור כמו הקלף</div></div>
+  </div>
+</div>
+<aside>
+  <section>
+    <h2>תוצאה</h2>
+    <div class="mut">pt מקביל בפונט</div>
+    <div class="res" id="pt">—</div>
+    <div id="msg" class="mut">העלו פונט ותמונה.</div>
+    <div id="rows"></div>
+  </section>
+  <section>
+    <h2>פונט</h2>
+    <label class="btn">העלאת פונט (ttf / otf / woff)<input type="file" id="fontIn" accept=".ttf,.otf,.woff,.woff2"></label>
+    <label for="fontSel">פונט פעיל</label>
+    <select id="fontSel"><option value="">— לא נטען פונט —</option></select>
+    <canvas id="glyph" width="680" height="300"></canvas>
+    <div class="mut" style="margin-top:6px">הקו האדום: המקום שבו נמדד עובי הגג של ת׳ בפונט.</div>
+    <button id="delFont" style="margin-top:10px">הסר פונט זה</button>
+  </section>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), PT=25.4/72;
+const view=$('view'),cv=$('cv'),ctx=cv.getContext('2d');
+const S={pitch:null,img:null,data:null,W:0,H:0,s:1,ox:0,oy:0,ruler:null,roofs:null,fm:null,err:''};
+const num=(v,d=2)=>isFinite(v)?v.toFixed(d):'—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- image ---------- */
+function setImage(img){
+  S.img=img;S.W=img.naturalWidth;S.H=img.naturalHeight;
+  const o=document.createElement('canvas');o.width=S.W;o.height=S.H;const c=o.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
+  const d=c.getImageData(0,0,S.W,S.H).data;S.data=new Float32Array(S.W*S.H);
+  for(let i=0,j=0;j<S.data.length;i+=4,j++)S.data[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+  S.ruler=null;S.roofs=null;S.pitch=null;S.err='';$('empty').classList.add('hide');fit();
+  $('msg').textContent='מנתח את התמונה…';$('pt').textContent='—';$('rows').innerHTML='';
+  setTimeout(analyse,30);
+}
+function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const im=new Image();im.onload=()=>setImage(im);im.src=URL.createObjectURL(f)}
+$('imgIn').onchange=e=>loadFile(e.target.files[0]);
+view.addEventListener('dragover',e=>e.preventDefault());
+view.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+function lum(x,y){
+  if(x<0||y<0||x>=S.W-1||y>=S.H-1)return NaN;
+  const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=y0*S.W+x0,d=S.data;
+  return d[i]*(1-fx)*(1-fy)+d[i+1]*fx*(1-fy)+d[i+S.W]*(1-fx)*fy+d[i+S.W+1]*fx*fy;
+}
+
+/* ---------- ruler ---------- */
+function period(p,step,minRep){
+  const n=p.length,maxL=Math.floor(n/minRep);if(maxL<6)return null;
+  const c=new Float64Array(n+1);for(let i=0;i<n;i++)c[i+1]=c[i]+p[i];
+  const w=Math.max(3,maxL),x=new Float32Array(n);
+  for(let i=0;i<n;i++){const a=Math.max(0,i-(w>>1)),b=Math.min(n,i+(w>>1)+1);x[i]=p[i]-(c[b]-c[a])/(b-a)}
+  let e=0;for(let i=0;i<n;i++)e+=x[i]*x[i];if(e<=1e-6)return null;
+  const ac=new Float32Array(maxL+2);
+  for(let l=1;l<=maxL+1;l++){let s=0;for(let i=0;i+l<n;i++)s+=x[i]*x[i+l];ac[l]=s/e*n/(n-l)}
+  let l=1;while(l<maxL&&ac[l]>0)l++;if(l>=maxL-1)return null;
+  let gm=-1;for(let j=l;j<=maxL;j++)if(ac[j]>gm)gm=ac[j];if(gm<.15)return null;
+  let p0=0;for(let j=l+1;j<maxL;j++)if(ac[j]>=ac[j-1]&&ac[j]>=ac[j+1]&&ac[j]>=.6*gm){p0=j;break}
+  if(!p0)return null;
+  let sk=0,sl=0;
+  for(let k=1;k*p0<=maxL;k++){const m=Math.round(k*p0),r=Math.max(1,Math.round(p0/4));let bj=m;
+    for(let j=Math.max(2,m-r);j<=Math.min(maxL,m+r);j++)if(ac[j]>ac[bj])bj=j;
+    let off=0;if(bj>1&&bj<=maxL){const a=ac[bj-1],b=ac[bj],d=ac[bj+1],q=a-2*b+d;if(q<0)off=.5*(a-d)/q}
+    sk+=k*k;sl+=k*(bj+off)}
+  return{p:sl/sk*step,score:ac[p0]};
+}
+function lineTicks(a,b){
+  const L=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/L,uy=(b.y-a.y)/L,st=.5,p=[];
+  for(let t=0;t<=L;t+=st){let s=0,k=0;for(let d=-4;d<=4;d++){const v=lum(a.x+ux*t-uy*d,a.y+uy*t+ux*d);if(isFinite(v)){s+=v;k++}}p.push(k?s/k:NaN)}
+  const f=p.filter(isFinite);const r=f.length>40&&period(f,st,4);if(!r)return null;
+  const B=24,acc=new Float32Array(B),cnt=new Float32Array(B);f.forEach((v,i)=>{const q=Math.floor(((i*st)%r.p)/r.p*B)%B;acc[q]+=v;cnt[q]++});
+  let mb=0;for(let q=1;q<B;q++)if(acc[q]/cnt[q]<acc[mb]/cnt[mb])mb=q;
+  return{ppm:r.p,phase:(mb+.5)/B*r.p,score:r.score};
+}
+function findRuler(){
+  let best=null;const all=[];
+  for(const vert of[1,0]){
+    const N=vert?S.W:S.H,L=vert?S.H:S.W,st=Math.max(2,Math.round(N/160)),sub=Math.max(1,Math.ceil(L/1200)),n=Math.floor(L/sub);
+    for(let k=3;k<N-3;k+=st){const p=new Float32Array(n);
+      for(let t=0;t<n;t++){let s=0;const q=t*sub;for(let d=-2;d<=2;d++)s+=vert?S.data[q*S.W+k+d]:S.data[(k+d)*S.W+q];p[t]=s/5}
+      const r=period(p,sub,6);if(r&&r.p>=4){const o={...r,k,vert,st,N};all.push(o);if(!best||r.score>best.score)best=o}}
+  }
+  if(!best||best.score<.65)return null;
+  // the ruler band: neighbouring scan lines with the same period
+  const same=all.filter(o=>o.vert==best.vert&&o.score>=.5*best.score&&Math.abs(o.p-best.p)/best.p<.05).map(o=>o.k).sort((a,b)=>a-b);
+  let k0=best.k,k1=best.k;for(const k of same){if(k<k0&&k0-k<=best.st*3)k0=k}for(const k of same.reverse()){if(k>k1&&k-k1<=best.st*3)k1=k}
+  const a=best.vert?{x:best.k,y:2}:{x:2,y:best.k},b=best.vert?{x:best.k,y:S.H-3}:{x:S.W-3,y:best.k};
+  const t=lineTicks(a,b);if(!t||t.score<.5||(best.vert?S.H:S.W)/t.ppm<8)return null;
+  const N=best.N,side=(k0+k1)/2>N/2?1:-1,m=t.ppm*1.5;   // exclude from the band to the image edge
+  const ex=side>0?[k0-m,N]:[0,k1+m];
+  return{a,b,...t,vert:best.vert,ex};
+}
+
+/* ---------- roofs ---------- */
+function widthOf(p,step){
+  const v=p.filter(isFinite);if(v.length<8)return null;
+  const srt=[...v].sort((a,b)=>a-b),bg=srt[Math.floor(srt.length*.9)];
+  const mid=p.length>>1,win=Math.floor(p.length*.3);let mi=mid,mn=Infinity;
+  for(let i=mid-win;i<=mid+win;i++)if(p[i]<mn){mn=p[i];mi=i}
+  if(bg-mn<40)return null;const thr=(bg+mn)/2;
+  let l=mi,r=mi;while(l>0&&p[l]<thr)l--;while(r<p.length-1&&p[r]<thr)r++;
+  if(p[l]<thr||p[r]<thr)return null;
+  const le=l+(thr-p[l])/(p[l+1]-p[l]),re=r-1+(thr-p[r-1])/(p[r]-p[r-1]);
+  return{w:(re-le)*step,le:(le-mid)*step,re:(re-mid)*step};
+}
+function inRuler(x,y){const R=S.ruler,v=R.vert?x:y;return v>=R.ex[0]&&v<=R.ex[1]}
+function findRoofs(){
+  const R=S.ruler,ppm=R.ppm,W=S.W,H=S.H,d=S.data;
+  // ink / paper levels outside the ruler
+  const smp=[];for(let i=0;i<20000;i++){const x=Math.random()*W|0,y=Math.random()*H|0;if(!inRuler(x,y))smp.push(d[y*W+x])}
+  smp.sort((a,b)=>a-b);const ink=smp[Math.floor(smp.length*.005)],paper=smp[Math.floor(smp.length*.95)],T=ink+.4*(paper-ink);
+  const dark=(x,y)=>d[y*W+x]<T;
+  const minL=Math.max(2,.1*ppm),maxL=2.2*ppm,xs=Math.max(1,Math.round(W/1500)),cand=[];
+  for(let x=2;x<W-2;x+=xs){if(R.vert&&inRuler(x,0))continue;
+    let y=1;while(y<H-1){
+      if(!dark(x,y)){y++;continue}
+      const y0=y;while(y<H-1&&dark(x,y))y++;const L=y-y0;
+      if(L<minL||L>maxL||(!R.vert&&(inRuler(x,y0)||inRuler(x,y))))continue;
+      const ym=(y0+y)>>1;let l=x,r=x;while(l>0&&dark(l-1,ym)&&x-l<12*ppm)l--;while(r<W-1&&dark(r+1,ym)&&r-x<12*ppm)r++;
+      if(r-l+1<3*L)continue;
+      if(x-l<L||r-x<L)continue; // keep away from the ends of the bar
+      // a roof has a leg going down from one of its ends and nothing rising from them; a base is the opposite
+      const colMax=(x0,x1,ya,yb)=>{let m=0;for(let i=Math.max(0,x0);i<=Math.min(W-1,x1);i++){let k=0,n=0;for(let j=Math.max(0,ya);j<=Math.min(H-1,yb);j++){n++;if(dark(i,j))k++}if(n&&k/n>m)m=k/n}return m};
+      const E3=3*L,dn=Math.max(colMax(l,l+E3,y+1,y+L),colMax(r-E3,r,y+1,y+L)),upw=Math.max(colMax(l,l+E3,y0-L,y0-1),colMax(r-E3,r,y0-L,y0-1));
+      if(!(dn>.8&&upw<.5))continue;
+      cand.push([x,y0,y]);
+    }
+  }
+  // precise thickness at half intensity, allowing a small tilt
+  const pick=cand.length>4000?cand.filter((_,i)=>i%Math.ceil(cand.length/4000)==0):cand,out=[];
+  for(const[x,y0,y1]of pick){
+    const L=y1-y0,cy=(y0+y1)/2,half=L*1.6,step=.2;let best=null;
+    for(let da=-12;da<=12;da+=3){const an=Math.PI/2+da*Math.PI/180,ux=Math.cos(an),uy=Math.sin(an),p=[];
+      for(let t=-half;t<=half;t+=step)p.push(lum(x+ux*t,cy+uy*t));
+      const r=widthOf(p,step);if(r&&(!best||r.w<best.w))best={...r,ux,uy}}
+    if(best)out.push({x,y:cy,w:best.w,a:{x:x+best.ux*best.le,y:cy+best.uy*best.le},b:{x:x+best.ux*best.re,y:cy+best.uy*best.re}});
+  }
+  if(out.length<10)return null;
+  const ws=out.map(o=>o.w).sort((a,b)=>a-b),med=ws[ws.length>>1];
+  const keep=out.filter(o=>Math.abs(o.w-med)/med<.25),k2=keep.map(o=>o.w).sort((a,b)=>a-b);
+  return{w:k2[k2.length>>1],n:keep.length,pts:keep,T};
+}
+/* line height: from the top of the roofs in one line to the top of the roofs in the next */
+function findPitch(F){
+  const R=S.ruler,W=S.W,H=S.H,d=S.data,T=F.T;
+  // rough line spacing from the row profile of ink, to group the roofs into lines
+  const proj=new Float32Array(H);
+  for(let y=0;y<H;y++){if(!R.vert&&inRuler(0,y))continue;let k=0;for(let x=0;x<W;x+=2)if(!(R.vert&&inRuler(x,0))&&d[y*W+x]<T)k++;proj[y]=k}
+  const pr=period(proj,1,3),p0=pr&&pr.p;if(!p0)return null;
+  const tops=F.pts.map(o=>({x:o.x,y:Math.min(o.a.y,o.b.y)})).sort((a,b)=>a.y-b.y);
+  const cl=[];for(const t of tops){const c=cl[cl.length-1];if(c&&t.y-c[c.length-1].y<.3*p0)c.push(t);else cl.push([t])}
+  // common tilt of the lines
+  let sw=0,sm=0;for(const c of cl){if(c.length<4)continue;const mx=c.reduce((s,t)=>s+t.x,0)/c.length,my=c.reduce((s,t)=>s+t.y,0)/c.length;let a=0,b=0;for(const t of c){a+=(t.x-mx)*(t.y-my);b+=(t.x-mx)**2}if(b>0){sm+=a;sw+=b}}
+  const m=sw?Math.max(-.1,Math.min(.1,sm/sw)):0;
+  const lines=cl.filter(c=>c.length>=2).map(c=>{const v=c.map(t=>t.y-m*t.x).sort((a,b)=>a-b);return v[v.length>>1]});
+  const est=[];for(let i=1;i<lines.length;i++){const dd=lines[i]-lines[i-1],k=Math.round(dd/p0);if(k>=1&&Math.abs(dd/k-p0)/p0<.25)est.push(dd/k)}
+  if(!est.length)return null;
+  est.sort((a,b)=>a-b);
+  return{p:est[est.length>>1],lines,m,n:est.length};
+}
+function analyse(){
+  S.ruler=findRuler();S.roofs=null;
+  if(!S.ruler){S.err='לא זוהה סרגל בתמונה. צלמו שוב כך שהשנתות המילימטריות של הסרגל יופיעו בבירור ובחדות, לאורך 8 שנתות לפחות.'}
+  else{S.roofs=findRoofs();S.err=S.roofs?'':'לא זוהו גגות בכתב. ודאו שהכתב חד, מואר באופן אחיד ומצולם מלמעלה.';S.pitch=S.roofs?findPitch(S.roofs):null}
+  draw();show();
+}
+
+/* ---------- font ---------- */
+let db=null;const fonts={};
+function idb(){return new Promise(r=>{try{const q=indexedDB.open('kulmus',1);q.onupgradeneeded=()=>q.result.createObjectStore('fonts',{keyPath:'name'});q.onsuccess=()=>r(db=q.result);q.onerror=()=>r(null)}catch{r(null)}})}
+async function addFont(name,buf,save){
+  try{const fam='kf_'+Object.keys(fonts).length+'_'+Date.now(),ff=new FontFace(fam,buf);await ff.load();document.fonts.add(ff);fonts[name]=fam}catch{$('msg').textContent='לא ניתן לטעון את קובץ הפונט: '+name;return}
+  if(save&&db)try{db.transaction('fonts','readwrite').objectStore('fonts').put({name,buf})}catch{}
+  fillSel(name);
+}
+function fillSel(pick){const sel=$('fontSel');sel.innerHTML=Object.keys(fonts).length?Object.keys(fonts).map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">— לא נטען פונט —</option>';if(pick)sel.value=pick;try{localStorage.kulmusFont=sel.value}catch{}measureFont()}
+$('fontIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;await addFont(f.name.replace(/\.[^.]+$/,''),await f.arrayBuffer(),1);e.target.value=''};
+$('fontSel').onchange=()=>{try{localStorage.kulmusFont=$('fontSel').value}catch{}measureFont()};
+$('delFont').onclick=()=>{const n=$('fontSel').value;if(!n)return;delete fonts[n];try{db?.transaction('fonts','readwrite').objectStore('fonts').delete(n)}catch{}fillSel(Object.keys(fonts)[0])};
+function measureFont(){
+  const n=$('fontSel').value,fam=fonts[n],g=$('glyph'),gc=g.getContext('2d');
+  gc.setTransform(1,0,0,1,0,0);gc.fillStyle='#fff';gc.fillRect(0,0,g.width,g.height);S.fm=null;
+  if(!fam){show();return}
+  const E=800,c=document.createElement('canvas');c.width=1800;c.height=1800;
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.font=`${E}px "${fam}"`;x.textBaseline='alphabetic';x.textAlign='center';x.fillText('ת',900,1200);
+  const d=x.getImageData(0,0,1800,1800).data,A=(i,j)=>d[(j*1800+i)*4+3]>127;
+  let t=1e9,b=-1,l=1e9,r=-1;for(let j=0;j<1800;j++)for(let i=0;i<1800;i++)if(A(i,j)){if(j<t)t=j;if(j>b)b=j;if(i<l)l=i;if(i>r)r=i}
+  if(b<0){show('האות ת׳ לא קיימת בפונט הזה.');return}
+  let ry=t,bc=-1;for(let j=t;j<=t+(b-t)*.25;j++){let k=0;for(let i=l;i<=r;i++)if(A(i,j))k++;if(k>bc){bc=k;ry=j}}
+  let rl=l,rr=r;while(rl<r&&!A(rl,ry))rl++;while(rr>l&&!A(rr,ry))rr--;
+  const cx=Math.round((rl+rr)/2),half=Math.max(2,Math.round(E*.015)),runs=[];let mark=null;
+  for(let i=cx-half;i<=cx+half;i++){let j=t;while(j<=b&&!A(i,j))j++;const s0=j;while(j<=b&&A(i,j))j++;if(j>s0){runs.push(j-s0);if(i==cx)mark=[i,s0,j]}}
+  runs.sort((a,b)=>a-b);S.fm={stroke:(runs[runs.length>>1]||0)/E,name:n};
+  const sc=Math.min((g.width-40)/(r-l+1),(g.height-40)/(b-t+1));gc.save();gc.translate(g.width/2-(l+r)/2*sc,g.height/2-(t+b)/2*sc);gc.scale(sc,sc);gc.drawImage(c,0,0);
+  if(mark){gc.strokeStyle='#c8102e';gc.lineWidth=4/sc;gc.beginPath();gc.moveTo(mark[0],mark[1]-30);gc.lineTo(mark[0],mark[2]+30);gc.stroke()}
+  gc.restore();show();
+}
+
+/* ---------- result ---------- */
+function show(fontErr){
+  const R=S.ruler,F=S.roofs,fm=S.fm,msg=$('msg');
+  let rows=[];
+  if(R)rows.push(['קנה מידה',num(R.ppm,1)+' פיקסל למ״מ']);
+  if(F)rows.push(['עובי הגג בכתב',num(F.w/R.ppm,3)+' מ״מ']);
+  if(F)rows.push(['גובה השורה',S.pitch?num(S.pitch.p/R.ppm,2)+' מ״מ':'לא זוהו גגות בשתי שורות']);
+  if(fm)rows.push(['עובי גג ת׳ ב־1pt',num(fm.stroke*PT,4)+' מ״מ']);
+  $('rows').innerHTML=rows.map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');
+  const err=fontErr||S.err;
+  if(err){$('pt').textContent='—';msg.className='err';msg.textContent=err;return}
+  msg.className='mut';
+  if(!S.img){$('pt').textContent='—';msg.textContent=fm?'פתחו תמונה.':'העלו פונט ופתחו תמונה.';return}
+  if(!F){$('pt').textContent='—';msg.textContent='מנתח את התמונה…';return}
+  if(!fm){$('pt').textContent='—';msg.textContent='העלו פונט (למשל alterv5) כדי לקבל pt מקביל.';return}
+  const pt=F.w/R.ppm/(fm.stroke*PT);
+  $('pt').innerHTML=`${num(pt,1)} <small>pt</small>`;
+  msg.textContent=`ב־${esc(fm.name)}, לפי ${F.n} מדידות של עובי הגג (גובה המשיכה, מלמעלה למטה). כל קו אדום בתמונה הוא מדידה אחת. הקווים הכתומים מסמנים את ראש הגגות בכל שורה.`;
+}
+
+/* ---------- view ---------- */
+function resize(){const r=view.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;draw()}
+const ro=new ResizeObserver(resize);ro.observe(view);
+function fit(){if(!S.img)return;const r=view.getBoundingClientRect();S.s=Math.min(r.width/S.W,r.height/S.H)*.96;S.ox=(r.width-S.W*S.s)/2;S.oy=(r.height-S.H*S.s)/2;draw()}
+function zoomAt(f,sx,sy){const ns=Math.max(.05,Math.min(80,S.s*f));S.ox=sx-(sx-S.ox)*ns/S.s;S.oy=sy-(sy-S.oy)*ns/S.s;S.s=ns;draw()}
+const toScr=p=>({x:p.x*S.s+S.ox,y:p.y*S.s+S.oy});
+$('fit').onclick=fit;
+$('zin').onclick=()=>{const r=view.getBoundingClientRect();zoomAt(1.5,r.width/2,r.height/2)};
+$('zout').onclick=()=>{const r=view.getBoundingClientRect();zoomAt(1/1.5,r.width/2,r.height/2)};
+view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+function draw(){
+  const d=devicePixelRatio||1;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  if(!S.img)return;ctx.setTransform(d,0,0,d,0,0);
+  ctx.save();ctx.translate(S.ox,S.oy);ctx.scale(S.s,S.s);ctx.imageSmoothingEnabled=S.s<4;ctx.drawImage(S.img,0,0);ctx.restore();
+  const R=S.ruler;
+  if(R){
+    const L=Math.hypot(R.b.x-R.a.x,R.b.y-R.a.y),ux=(R.b.x-R.a.x)/L,uy=(R.b.y-R.a.y)/L;
+    ctx.strokeStyle='#3d8bff';ctx.lineWidth=2;ctx.beginPath();const A=toScr(R.a),B=toScr(R.b);ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);
+    if(R.ppm*S.s>=4)for(let t=R.phase;t<=L;t+=R.ppm){const P=toScr({x:R.a.x+ux*t,y:R.a.y+uy*t});ctx.moveTo(P.x+uy*9,P.y-ux*9);ctx.lineTo(P.x-uy*9,P.y+ux*9)}
+    ctx.stroke();
+  }
+  if(S.pitch){ // dashed line at the top of the roofs of every line
+    ctx.strokeStyle='#ff9d1a';ctx.lineWidth=1.5;ctx.setLineDash([8,6]);ctx.beginPath();
+    for(const y of S.pitch.lines){const A=toScr({x:0,y}),B=toScr({x:S.W,y:y+S.pitch.m*S.W});ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y)}
+    ctx.stroke();ctx.setLineDash([])}
+  if(S.roofs){ // each mark spans the measured thickness, from the top edge of the roof to its bottom edge
+    ctx.strokeStyle='#ff2a4a';ctx.lineWidth=2;ctx.beginPath();const used=new Set();
+    for(const p of S.roofs.pts){const A=toScr(p.a),B=toScr(p.b),k=Math.round(A.x/7)+','+Math.round(A.y/25);if(used.has(k))continue;used.add(k);
+      ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.moveTo(A.x-3,A.y);ctx.lineTo(A.x+3,A.y);ctx.moveTo(B.x-3,B.y);ctx.lineTo(B.x+3,B.y)}
+    ctx.stroke()}
+}
+const ptrs=new Map();let pinch=null,last=null;
+const local=e=>{const r=view.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+view.addEventListener('pointerdown',e=>{if(!S.img)return;view.setPointerCapture(e.pointerId);const p=local(e);ptrs.set(e.pointerId,p);last=p;
+  if(ptrs.size==2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}});
+view.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=local(e);ptrs.set(e.pointerId,p);
+  if(pinch&&ptrs.size==2){const[a,b]=[...ptrs.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};S.ox+=c.x-pinch.c.x;S.oy+=c.y-pinch.c.y;zoomAt(dd/pinch.d,c.x,c.y);pinch={d:dd,c};return}
+  if(last){S.ox+=p.x-last.x;S.oy+=p.y-last.y;last=p;draw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;last=ptrs.size?[...ptrs.values()][0]:null};
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+
+/* ---------- boot ---------- */
+(async()=>{await idb();let saved=null;try{saved=localStorage.kulmusFont}catch{}
+  if(db){try{const all=await new Promise((r,j)=>{const q=db.transaction('fonts').objectStore('fonts').getAll();q.onsuccess=()=>r(q.result);q.onerror=j});for(const f of all)await addFont(f.name,f.buf,0)}catch{}}
+  if(saved&&fonts[saved])fillSel(saved);else measureFont();
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
